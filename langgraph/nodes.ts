@@ -2,7 +2,10 @@ import { ChatOpenAI } from "@langchain/openai";
 import { z } from "zod";
 import { GraphState } from "./state";
 
-// Initialize the OpenAI chat model
+// Check if OpenAI API key is configured
+const hasApiKey = !!process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== "your-openai-api-key-here";
+
+// Initialize the OpenAI chat model (safe initialize)
 const getModel = (temperature = 0) => {
   return new ChatOpenAI({
     model: "gpt-4o-mini",
@@ -34,6 +37,34 @@ const sentimentSchema = z.object({
  * Node 1: Analyze customer message sentiment and route appropriately.
  */
 export async function sentimentAnalyzer(state: GraphState) {
+  if (!hasApiKey) {
+    console.log("[LANGGRAPH SIMULATION] Running sentimentAnalyzer keyless...");
+    const text = state.customerMessage.toLowerCase();
+    
+    let sentiment: "positive" | "neutral" | "negative" = "neutral";
+    let assignedDepartment: "Appreciation Team" | "Customer Service Team" | "Priority Escalation Team" = "Customer Service Team";
+
+    // Basic rule-based classification for simulation
+    const positiveKeywords = ["amazing", "thank", "love", "great", "quick", "fast", "awesome", "perfect", "good"];
+    const negativeKeywords = ["never", "refund", "defective", "broken", "worst", "bad", "terrible", "defect", "fail", "slow", "poor", "unhappy"];
+
+    const isPositive = positiveKeywords.some(keyword => text.includes(keyword));
+    const isNegative = negativeKeywords.some(keyword => text.includes(keyword));
+
+    if (isPositive && !isNegative) {
+      sentiment = "positive";
+      assignedDepartment = "Appreciation Team";
+    } else if (isNegative) {
+      sentiment = "negative";
+      assignedDepartment = "Priority Escalation Team";
+    }
+
+    return {
+      sentiment,
+      assignedDepartment,
+    };
+  }
+
   const model = getModel(0);
   const structuredLlm = model.withStructuredOutput(sentimentSchema);
 
@@ -60,6 +91,18 @@ Rules:
  * Node 2: Positive Customer Response Node
  */
 export async function appreciationAgent(state: GraphState) {
+  if (!hasApiKey) {
+    console.log("[LANGGRAPH SIMULATION] Running appreciationAgent keyless...");
+    return {
+      aiResponse: `[SIMULATED APPRECIATION RESPONSE]
+Thank you so much for your kind words! We are absolutely thrilled to hear that you had an amazing experience with our service. 
+
+Your feedback has been routed to our Appreciation Team. We truly value your support, and we look forward to serving you again soon. As a token of our appreciation, please use the code LOYAL10 for 10% off your next order!
+
+Have a fantastic day!`,
+    };
+  }
+
   const model = getModel(0.7);
 
   const response = await model.invoke([
@@ -87,6 +130,18 @@ Your responsibilities:
  * Node 3: Neutral Customer Response Node
  */
 export async function informationAgent(state: GraphState) {
+  if (!hasApiKey) {
+    console.log("[LANGGRAPH SIMULATION] Running informationAgent keyless...");
+    return {
+      aiResponse: `[SIMULATED INFORMATION RESPONSE]
+Thank you for reaching out to us with your inquiry. 
+
+Your ticket has been routed to our Customer Service Team. Our support representatives are currently reviewing your request. For quick reference, our business hours are Monday through Friday, 9:00 AM to 5:00 PM EST. If you are looking to reset your password or view recent invoices, you can do so directly by logging into your Account settings portal.
+
+Please let us know if there is anything else we can help you with!`,
+    };
+  }
+
   const model = getModel(0.2);
 
   const response = await model.invoke([
@@ -113,6 +168,18 @@ Your responsibilities:
  * Node 4: Negative Customer Response Node (Escalation)
  */
 export async function escalationAgent(state: GraphState) {
+  if (!hasApiKey) {
+    console.log("[LANGGRAPH SIMULATION] Running escalationAgent keyless...");
+    return {
+      aiResponse: `[SIMULATED ESCALATION RESPONSE]
+We are sincerely sorry to hear about your experience, and we apologize for any frustration this has caused.
+
+Your inquiry has been marked as high-priority and routed to our Priority Escalation Team. A senior manager has been assigned to your case and will contact you directly via email or phone within 1-2 hours to coordinate a resolution, including refund status or replacement options. 
+
+Thank you for your patience as we work to make this right.`,
+    };
+  }
+
   const model = getModel(0.2);
 
   const response = await model.invoke([
